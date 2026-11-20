@@ -17,7 +17,7 @@ env:
   DEPLOYMENT_PATH: "/mnt/data/srv_besew/frontend/casting-admin"
   SERVICE_NAME: "besew-casting-admin"
   CONTAINER_PORT: "3021"
-  DOMAIN: "admin.cast.besewonline.com"
+  DOMAIN: "admincast.besewonline.com"
 
 jobs:
   build-and-deploy:
@@ -60,6 +60,7 @@ jobs:
           cp -r dist deployment-package/
           cp Dockerfile deployment-package/
           cp nginx.conf deployment-package/
+          cp -r deploy deployment-package/
           tar -czf /tmp/casting-admin-prod.tar.gz -C deployment-package .
           mv /tmp/casting-admin-prod.tar.gz ./casting-admin.tar.gz
           ls -lh casting-admin.tar.gz
@@ -133,6 +134,21 @@ jobs:
               sleep 5 && \
               docker ps --filter name=${{ env.SERVICE_NAME }} && \
               docker logs ${{ env.SERVICE_NAME }} --tail=10
+            '
+          "
+
+      - name: Deploy nginx configuration
+        run: |
+          sshpass -p "${{ env.JUMPHOST_PASSWORD }}" ssh -p ${{ env.JUMPHOST_PORT }} -o StrictHostKeyChecking=no \
+            ${{ env.JUMPHOST_USER }}@${{ env.JUMPHOST_IP }} "
+            echo 'DevTeam@Besew2026#Stg' | sudo -S bash -c '
+              cp ${{ env.DEPLOYMENT_PATH }}/deploy/${{ env.DOMAIN }}.conf \
+                 /etc/nginx/sites-available/${{ env.DOMAIN }} && \
+              ln -sf /etc/nginx/sites-available/${{ env.DOMAIN }} \
+                     /etc/nginx/sites-enabled/${{ env.DOMAIN }} && \
+              nginx -t && \
+              systemctl reload nginx && \
+              echo NGINX configuration deployed and reloaded successfully
             '
           "
 
