@@ -25,6 +25,7 @@ interface Plan {
   maxCastingCalls: number
   maxAuditionReviews: number
   maxAiScriptAnalyses: number
+  maxAiScriptGenerations?: number
   maxTalentSearches: number
   maxBookings: number
   maxLocationScouting: number
@@ -104,6 +105,7 @@ interface FormState {
   maxCastingCalls: number
   maxAuditionReviews: number
   maxAiScriptAnalyses: number
+  maxAiScriptGenerations: number
   maxTalentSearches: number
   maxBookings: number
   maxLocationScouting: number
@@ -121,7 +123,7 @@ const EMPTY_FORM: FormState = {
   type: 'growth', period: 'annual', durationInDays: 365, price: 0,
   description: '', features: '', isActive: true, isPopular: false, isRecommended: false,
   sortOrder: 1, audience: ['all'],
-  maxCastingCalls: 10, maxAuditionReviews: 100, maxAiScriptAnalyses: 10,
+  maxCastingCalls: 10, maxAuditionReviews: 100, maxAiScriptAnalyses: 10, maxAiScriptGenerations: 10,
   maxTalentSearches: 200, maxBookings: 20, maxLocationScouting: 30,
   maxVideoGenerations: 30,
   maxJobPosts: 0, maxRecruiterAccounts: 0, maxPsychometricAssessments: 0,
@@ -181,6 +183,7 @@ function extractAllQuotas(plan: Record<string, any>): { key: string; label: stri
     'maxCastingCalls',
     'maxAuditionReviews',
     'maxAiScriptAnalyses',
+    'maxAiScriptGenerations',
     'maxTalentSearches',
     'maxBookings',
     'maxLocationScouting',
@@ -389,6 +392,7 @@ export default function SubPlansPage() {
       maxCastingCalls:     p.maxCastingCalls ?? 0,
       maxAuditionReviews:  p.maxAuditionReviews ?? 0,
       maxAiScriptAnalyses: p.maxAiScriptAnalyses ?? 0,
+      maxAiScriptGenerations: p.maxAiScriptGenerations ?? 0,
       maxTalentSearches:   p.maxTalentSearches ?? 0,
       maxBookings:         p.maxBookings ?? 0,
       maxLocationScouting: p.maxLocationScouting ?? 0,
@@ -429,6 +433,7 @@ export default function SubPlansPage() {
         maxCastingCalls:     form.maxCastingCalls,
         maxAuditionReviews:  form.maxAuditionReviews,
         maxAiScriptAnalyses: form.maxAiScriptAnalyses,
+        maxAiScriptGenerations: form.maxAiScriptGenerations,
         maxTalentSearches:   form.maxTalentSearches,
         maxBookings:         form.maxBookings,
         maxLocationScouting: form.maxLocationScouting,
@@ -850,8 +855,9 @@ export default function SubPlansPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <QRow label="Casting Calls"         field="maxCastingCalls"     val={form.maxCastingCalls}     onChange={set} />
                   <QRow label="Audition Reviews"      field="maxAuditionReviews"  val={form.maxAuditionReviews}  onChange={set} />
-                  <QRow label="AI Script Analyses"    field="maxAiScriptAnalyses" val={form.maxAiScriptAnalyses} onChange={set} />
-                  <QRow label="Talent Searches"       field="maxTalentSearches"   val={form.maxTalentSearches}   onChange={set} />
+                  <QRow label="AI Script Analyses"      field="maxAiScriptAnalyses"    val={form.maxAiScriptAnalyses}    onChange={set} />
+                  <QRow label="AI Script Generations"   field="maxAiScriptGenerations" val={form.maxAiScriptGenerations} onChange={set} />
+                  <QRow label="Talent Searches"         field="maxTalentSearches"       val={form.maxTalentSearches}      onChange={set} />
                   <QRow label="Bookings"              field="maxBookings"         val={form.maxBookings}         onChange={set} />
                   <QRow label="Location Scouting"     field="maxLocationScouting" val={form.maxLocationScouting} onChange={set} />
                   <QRow label="AI Video Generations"  field="maxVideoGenerations" val={form.maxVideoGenerations} onChange={set} />
