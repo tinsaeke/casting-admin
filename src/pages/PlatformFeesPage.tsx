@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { commissionAPI } from '@/config/api'
+import { commissionAPI, adminAPI } from '@/config/api'
 import PageHeader from '@/components/common/PageHeader'
-import { FiRefreshCw, FiCheck, FiAlertCircle, FiPercent, FiCpu, FiCalendar, FiDollarSign } from 'react-icons/fi'
+import { FiRefreshCw, FiCheck, FiAlertCircle, FiPercent, FiCpu, FiCalendar, FiDollarSign, FiMapPin } from 'react-icons/fi'
 
 interface BookingFees {
   direct_rate:             number
@@ -28,7 +28,7 @@ const AVATAR_FIELDS: { key: keyof AvatarFees; label: string; desc: string }[] = 
 ]
 
 export default function PlatformFeesPage() {
-  const [activeTab, setActiveTab] = useState<'booking' | 'avatar'>('booking')
+  const [activeTab, setActiveTab] = useState<'booking' | 'avatar' | 'location'>('booking')
 
   // Booking fees state
   const [bookingDisplay, setBookingDisplay] = useState<Record<keyof BookingFees, string>>({
@@ -40,18 +40,23 @@ export default function PlatformFeesPage() {
     avatar_platform_rate: '', avatar_actor_rate: ''
   })
 
-  const [loading, setLoading] = useState(true)
+  // Location booking fee state
+  const [locationFee, setLocationFee] = useState('')
+
+  const [loading, setLoading]         = useState(true)
   const [savingBooking, setSavingBooking] = useState(false)
-  const [savingAvatar, setSavingAvatar] = useState(false)
-  const [error, setError] = useState('')
+  const [savingAvatar, setSavingAvatar]   = useState(false)
+  const [savingLocation, setSavingLocation] = useState(false)
+  const [error, setError]     = useState('')
   const [success, setSuccess] = useState('')
 
   const load = async () => {
     setLoading(true); setError('')
     try {
-      const [bookingData, avatarData] = await Promise.allSettled([
+      const [bookingData, avatarData, locationData] = await Promise.allSettled([
         commissionAPI.getFees(),
         commissionAPI.getAvatarFees(),
+        adminAPI.getLocationBookingFee(),
       ])
 
       if (bookingData.status === 'fulfilled') {
@@ -71,11 +76,13 @@ export default function PlatformFeesPage() {
           avatar_actor_rate:    String(+((a.avatar_actor_rate    ?? 0.80) * 100).toFixed(4)),
         })
       } else {
-        // Fallback default avatar fee rates if not yet seeded
-        setAvatarDisplay({
-          avatar_platform_rate: '20',
-          avatar_actor_rate:    '80',
-        })
+        setAvatarDisplay({ avatar_platform_rate: '20', avatar_actor_rate: '80' })
+      }
+
+      if (locationData.status === 'fulfilled') {
+        setLocationFee(String(locationData.value.fee_pct ?? 10))
+      } else {
+        setLocationFee('10')
       }
     } catch (e: any) {
       setError(e.message || 'Failed to load fee configuration')
@@ -140,6 +147,23 @@ export default function PlatformFeesPage() {
     setSavingAvatar(false)
   }
 
+  const handleSaveLocation = async () => {
+    const v = parseFloat(locationFee)
+    if (isNaN(v) || v < 0 || v > 100) {
+      setError('Location platform fee must be between 0 and 100%')
+      return
+    }
+    setSavingLocation(true); setError(''); setSuccess('')
+    try {
+      await adminAPI.setLocationBookingFee(v)
+      setSuccess(`Location booking platform fee updated to ${v}%. New bookings will use this rate.`)
+      await load()
+    } catch (e: any) {
+      setError(e.message || 'Failed to save location fee')
+    }
+    setSavingLocation(false)
+  }
+
   const avatarPlatformVal = parseFloat(avatarDisplay.avatar_platform_rate) || 0
   const avatarActorVal = parseFloat(avatarDisplay.avatar_actor_rate) || 0
 
@@ -184,6 +208,17 @@ export default function PlatformFeesPage() {
           >
             <FiCpu className="w-3.5 h-3.5" />
             <span>AI Avatar Fee Split</span>
+          </button>
+          <button
+            onClick={() => { setActiveTab('location'); setError(''); setSuccess('') }}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              activeTab === 'location'
+                ? 'bg-orange-500 text-white shadow-sm'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }`}
+          >
+            <FiMapPin className="w-3.5 h-3.5" />
+            <span>Location Booking Fee</span>
           </button>
         </div>
 
@@ -352,6 +387,93 @@ export default function PlatformFeesPage() {
                   Save Avatar Fee Split
                 </button>
               </div>
+            </div>
+          </div>
+        ) : (
+          /* ── Tab 3: Location Booking Fee ─────────────────────────────────── */
+          <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-xs">
+            {/* Header */}
+            <div className="px-5 py-3.5 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FiMapPin className="w-4 h-4 text-emerald-600" />
+                <span className="text-xs font-black text-gray-700 uppercase tracking-wide">
+                  Location Booking Rate
+                </span>
+              </div>
+              <span className="text-[11px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">
+                Location Escrow
+              </span>
+            </div>
+
+            {/* Single field */}
+            <div className="px-5 py-6 space-y-6">
+              <div className="flex items-center gap-4">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-gray-900">Platform Fee Rate</p>
+                  <p className="text-[10px] text-gray-400 mt-0.5">
+                    Percentage deducted from location rental payment before releasing funds to owner.
+                    Renter pays full amount into escrow; owner receives subtotal minus this fee.
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="relative flex items-center">
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={0.5}
+                      value={locationFee}
+                      onChange={e => { setLocationFee(e.target.value); setError(''); setSuccess('') }}
+                      className="w-24 px-3 py-2 border border-gray-200 rounded-lg text-sm font-black text-gray-900 text-right focus:outline-none focus:border-emerald-400 pr-6"
+                    />
+                    <span className="absolute right-2 text-xs text-gray-400 font-bold pointer-events-none">%</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Live example */}
+              {!isNaN(parseFloat(locationFee)) && parseFloat(locationFee) >= 0 && (
+                <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-xl text-xs text-emerald-900">
+                  <div className="flex items-center gap-2 mb-2">
+                    <FiDollarSign className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="font-semibold">Example on 1,000 ETB rental:</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3 font-mono text-[11px]">
+                    <div className="text-center p-2 bg-white rounded-lg border border-emerald-100">
+                      <p className="text-gray-500 mb-0.5">Renter pays</p>
+                      <p className="font-black text-gray-800">1,000 ETB</p>
+                    </div>
+                    <div className="text-center p-2 bg-white rounded-lg border border-emerald-100">
+                      <p className="text-gray-500 mb-0.5">Platform fee ({parseFloat(locationFee) || 0}%)</p>
+                      <p className="font-black text-orange-600">
+                        {Math.round(1000 * (parseFloat(locationFee) || 0) / 100)} ETB
+                      </p>
+                    </div>
+                    <div className="text-center p-2 bg-white rounded-lg border border-emerald-100">
+                      <p className="text-gray-500 mb-0.5">Owner receives</p>
+                      <p className="font-black text-emerald-700">
+                        {Math.round(1000 * (1 - (parseFloat(locationFee) || 0) / 100))} ETB
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-3">
+              <p className="text-[10px] text-gray-400">
+                Stored in DB — overrides <code className="bg-gray-100 px-1 rounded">LOCATION_PLATFORM_FEE_PCT</code> env var.
+                Applied to all new location bookings immediately.
+              </p>
+              <button
+                onClick={handleSaveLocation}
+                disabled={savingLocation}
+                className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-xs font-black transition"
+              >
+                {savingLocation ? <FiRefreshCw className="w-3.5 h-3.5 animate-spin" /> : <FiCheck className="w-3.5 h-3.5" />}
+                Save Location Fee
+              </button>
             </div>
           </div>
         )}

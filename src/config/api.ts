@@ -107,6 +107,12 @@ export const adminAPI = {
   deleteLocation: (locationId: string) =>
     request<any>('DELETE', C(`/admin/locations/${locationId}`)),
 
+  // Location booking platform fee
+  getLocationBookingFee: () =>
+    request<{ fee_pct: number }>('GET', C('/admin/location-booking-fee')),
+  setLocationBookingFee: (fee_pct: number) =>
+    request<{ fee_pct: number }>('PATCH', C('/admin/location-booking-fee'), { fee_pct }),
+
   // ── Bookings ──────────────────────────────────────────────────────────────────
   bookings: (page = 1, status?: string) =>
     request<any>('GET', C('/admin/bookings', { page, limit: 20, status })),
