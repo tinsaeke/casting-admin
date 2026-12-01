@@ -299,7 +299,7 @@ export default function PlatformFeesPage() {
               </button>
             </div>
           </div>
-        ) : (
+        ) : activeTab === 'avatar' ? (
           /* ── Tab 2: AI Avatar Fee Split ──────────────────────────────────── */
           <div className="space-y-4">
             <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-xs">
